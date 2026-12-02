@@ -11,7 +11,7 @@ char_to_num = |c| match c {
         'g' => 3
         'b' => 4
         'v' => 5
-        _ => 9999
+        _ => crash "invalid input"
 }
 
 distance : U8, U8 -> I64
@@ -26,15 +26,6 @@ part1 = |input| {
     var $sum = 0
     for next in input {
         $sum = $sum + distance($prev, next)
-#        dbg "distance"
-#        dbg distance($prev, next)
-#        dbg "prev"
-#        dbg $prev
-#        dbg "next"
-#        dbg next
-#        dbg "sum"
-#        dbg $sum
-#        dbg "\n"
         $prev = next
     }
     $sum.to_str()
@@ -63,18 +54,28 @@ part2 = |input| {
 }
 
 main! = |_args| {
+    e1 = part1(example)
+	p1 = part1(data)
+	e2 = part2(example2)
+	p2 = part2(data)
+
+	expect e1 == "16"
+	expect p1 == "3225"
+	expect e2 == "32"
+	expect p2 == "5455"
+
 	echo!("part1\n")
 	echo!("example: ")
-	echo!(part1(example))
+	echo!(e1)
 	echo!("\nanswer:  ")
-	echo!(part1(data))
+	echo!(p1)
 	echo!("\n\n")
 
 	echo!("part2\n")
 	echo!("example: ")
-	echo!(part2(example2))
+	echo!(e2)
 	echo!("\nanswer:  ")
-	echo!(part2(data))
+	echo!(p2)
 	echo!("\n\n")
 
 	Ok({})
