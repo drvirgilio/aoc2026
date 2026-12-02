@@ -1,118 +1,94 @@
 import "data.txt" as data : Str
+import "example.txt" as example : Str
 
-example : Str
-example =
-	\\57
-	\\57
-	\\55
-	\\57
-	\\76
-	\\78
-	\\57
-	\\45
-	\\43
-	\\78
-	\\43
-	\\76
-	\\43
-	\\78
-	\\57
-	\\45
-	\\57
-	\\76
-	\\43
-	\\43
-	\\76
+parse = |input| {
+	input
+		.trim()
+		.split_on("\n")
+		.map_try(U64.from_str)
+}
+
+count_dict = |xs| xs.fold(
+	Dict.empty(),
+	|dict, x| dict.update(
+		x,
+		|existing| match existing {
+			Ok(count) => Ok(count + 1)
+			Err(Missing) => Ok(1)
+		},
+	),
+)
 
 part1 : Str -> Str
 part1 = |input| {
-	lines = input.split_on("\n")
-	nums = lines.map(
-		|s| {
-			U64.from_str(s) ?? 0
-		},
-	)
-	sorted = nums.sort()
+	nums = parse(input) ?? crash "invalid input"
+	counts_dict = count_dict(nums)
 
-	var $counts : Dict(U64, U64)
-	var $counts = Dict.empty()
-	for n in sorted {
-		$counts = $counts.update(
-			n,
-			|existing| match existing {
-				Ok(count) => Ok(count + 1)
-				Err(Missing) => Ok(1)
-			},
-		)
-	}
-
+	# Sort by most common to least common
 	counts_sorted : List((U64, U64))
-	counts_sorted = $counts.to_list().sort_by_reversed(
+	counts_sorted = counts_dict.to_list().sort_by_reversed(
 		|(_k, count)| {
 			count
 		},
 	)
 
-	var $product = 1
-	for i in 0..<3 {
-		num = (counts_sorted.get(i) ?? (0, 0)).0
-		$product = $product * num
-	}
+	# Get just the numbers without the counts
+	nums_sorted = counts_sorted.map(
+	    |(k,_)| k
+	)
 
-	$product.to_str()
+	# Get first 3 then multiply
+	answer = nums_sorted.sublist({start: 0, len: 3}).fold(1,|prod,val| prod*val)
+	answer.to_str()
 }
 
 part2 : Str -> Str
 part2 = |input| {
-	lines = input.split_on("\n")
-	nums = lines.map(
-		|s| {
-			U64.from_str(s) ?? 0
-		},
-	)
+    nums = parse(input) ?? crash "invalid input"
 	sorted = nums.sort()
+	counts_dict = count_dict(sorted)
 
-	var $counts : Dict(U64, U64)
-	var $counts = Dict.empty()
-	for n in sorted {
-		$counts = $counts.update(
-			n,
-			|existing| match existing {
-				Ok(count) => Ok(count + 1)
-				Err(Missing) => Ok(1)
-			},
-		)
-	}
-
+	# Sort by least common to most common
 	counts_sorted : List((U64, U64))
-	counts_sorted = $counts.to_list().sort_by(
+	counts_sorted = counts_dict.to_list().sort_by(
 		|(_k, count)| {
 			count
 		},
 	)
 
-	var $product = 1
-	for i in 0..<3 {
-		num = (counts_sorted.get(i) ?? (0, 0)).0
-		$product = $product * num
-	}
+	# Get just the numbers without the counts
+	nums_sorted = counts_sorted.map(
+	    |(k,_)| k
+	)
 
-	$product.to_str()
+	# Get first 3 then multiply
+	answer = nums_sorted.sublist({start: 0, len: 3}).fold(1,|prod,val| prod*val)
+	answer.to_str()
 }
 
 main! = |_args| {
+	e1 = part1(example)
+	p1 = part1(data)
+	e2 = part2(example)
+	p2 = part2(data)
+
+	expect e1 == "186276"
+	expect p1 == "65837772"
+	expect e2 == "193050"
+	expect p2 == "49776384"
+
 	echo!("part1\n")
 	echo!("example: ")
-	echo!(part1(example))
+	echo!(e1)
 	echo!("\nanswer:  ")
-	echo!(part1(data))
+	echo!(p1)
 	echo!("\n\n")
 
 	echo!("part2\n")
 	echo!("example: ")
-	echo!(part2(example))
+	echo!(e2)
 	echo!("\nanswer:  ")
-	echo!(part2(data))
+	echo!(p2)
 	echo!("\n\n")
 
 	Ok({})
