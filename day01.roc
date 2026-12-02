@@ -1,5 +1,5 @@
-import "data.txt" as data : Str
-import "example.txt" as example : Str
+import "data/day01.txt" as data : Str
+example = "57\n57\n55\n57\n76\n78\n57\n45\n43\n78\n43\n76\n43\n78\n57\n45\n57\n76\n43\n43\n76"
 
 parse = |input| {
 	input

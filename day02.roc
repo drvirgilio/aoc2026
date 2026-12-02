@@ -1,4 +1,4 @@
-import "data.txt" as data : List(U8)
+import "data/day02.txt" as data : List(U8)
 
 example : List(U8)
 example = ("obbvb").to_utf8()
