@@ -2,66 +2,82 @@ data = "[/3] [*5] [*8] [bksp] [9] [1->9] [2] [oct] [0->3]"
 
 example = "[9] [*9] [/2] [1->9] [oct] [bksp]"
 
-part1 : Str -> Try(Str, _)
-part1 = |input| {
-	ops = input.trim().split_on(" ").map_try(
-		|s_brackets| {
-			s = s_brackets.drop_prefix("[").drop_suffix("]")
-			if (s == "bksp") Ok(Back)
-			else if (s == "oct") Ok(Octal)
-			else if s.starts_with("/") {
-				num = s.drop_prefix("/") |> U64.from_str
-				Ok(Divide(num?))
-			} else if s.starts_with("*") {
-				num = s.drop_prefix("*") |> U64.from_str
-				Ok(Multiply(num?))
-			} else if s.contains("->") {
-				fst = U64.from_str_prefix(s)?
-				a = fst.value
-				b = fst.rest.drop_prefix("->") |> U64.from_str()?
-				Ok(Replace(a, b))
-			} else {
-				num = U64.from_str(s)?
-				Ok(Enter(num))
-			}
+octal = |base10| {
+	f = |dividend, result, place| {
+		if (dividend == 0) result
+		else {
+			quotient = dividend // 8
+			remainder = dividend % 8
+			f(quotient, result + remainder * place, place * 10)
+		}
+	}
+	f(base10, 0, 1)
+}
+
+# In the number n, replace all digits a with the digit b
+replace : U64, U64, U64 -> U64
+replace = |n, a, b| {
+	if (n == 0 and a != 0) 0
+	else if (n == 0 and a == 0) b
+	else {
+		q = n // 10
+		r1 = n % 10 # digit in ones place
+		r2 = if (r1 != a) r1 else b # new ones place digit
+		10 * replace(q, a, b) + r2
+	}
+}
+
+Operation : [Divide(U8), Enter(U8), Multiply(U8), Replace(U8, U8), Octal, Backspace]
+
+parse : Str -> Try(List(Operation), _)
+parse = |input| {
+	input.trim().split_on(" ").map_try(
+		|s| match s {
+			# Note: these match terms must be in specific order to parse correctly
+			"[bksp]" => Ok(Backspace)
+			"[oct]" => Ok(Octal)
+			"[*${a}]" => Ok(Multiply(U8.from_str(a)?))
+			"[/${a}]" => Ok(Divide(U8.from_str(a)?))
+			"[${a}->${b}]" => Ok(Replace(U8.from_str(a)?, U8.from_str(b)?))
+			"[${a}]" => Ok(Enter(U8.from_str(a)?))
+			_ => Err(UnknownOperation)
 		},
 	)
-	dbg ops
+}
 
-	operate : U64, [Divide(U64), Enter(U64), Multiply(U64), Replace(U64, U64), Octal, Back] -> Try(U64, _)
-	operate = |n, op| {
-		n_str = n.to_str()
-		n_list = n.to_str().to_utf8()
-		res : U64
-		res = match op {
-			Enter(num) => {
-				c : U8
-				c = num.to_str().to_utf8().first()?
-				n_list.append(c) |> Str.from_utf8_lossy |> U64.from_str()?
-			}
-			Multiply(num) => {
-				n * num
-			}
-			Divide(num) => {
-				n / num
-			}
-			Replace(a, b) => {
-				a_str = a.to_str()
-				b_str = b.to_str()
-				n_str.replace_each(a_str, b_str) |> U64.from_str()?
-			}
-			Octal => {
-				999
-			}
-			Back => {
-				n_list.drop_last(1) |> Str.from_utf8_lossy |> U64.from_str()?
-			}
-		}
-		Ok(res)
+operate : U64, Operation -> U64
+operate = |n, op| {
+	match op {
+		Enter(digit) => n * 10 + digit.to_u64()
+		Multiply(digit) => n * digit.to_u64()
+		Divide(digit) => n / digit.to_u64()
+		Replace(a, b) => replace(n, a.to_u64(), b.to_u64())
+		Octal => octal(n)
+		Backspace => n // 10
 	}
+}
 
-	expect operate(531, Replace(3, 8)) == Ok(581)
-	dbg operate(531, Replace(3, 8))
+expect operate(0, Enter(6)) == 6
+expect operate(0, Multiply(6)) == 0
+expect operate(0, Divide(6)) == 0
+expect operate(0, Replace(0, 6)) == 6
+expect operate(0, Replace(1, 6)) == 0
+expect operate(0, Enter(6)) == 6
+
+expect operate(123, Enter(4)) == 1234
+expect operate(11, Multiply(9)) == 99
+expect operate(15, Divide(2)) == 7
+expect operate(16, Divide(2)) == 8
+expect operate(531, Replace(3, 8)) == 581
+# expect operate(531, Replace(4, 8)) == 531
+expect operate(123, Octal) == 173
+expect operate(173, Octal) == 255
+expect operate(123, Backspace) == 12
+
+part1 : Str -> Try(Str, _)
+part1 = |input| {
+	ops = parse(input)?
+	dbg ops
 
 	Ok("-")
 }
