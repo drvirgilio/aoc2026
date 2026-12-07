@@ -23,7 +23,7 @@ main! = |_args| {
 	# echo!("\n")
 
 	# e2 = part2(example)?
-	# expect e2 == Ok("-")
+	# expect e2 == "-"
 	# echo!(e2)
 	# echo!("\n")
 
